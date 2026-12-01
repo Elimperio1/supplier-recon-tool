@@ -64,6 +64,24 @@ def test_bank_recon_page_renders_empty_state():
     assert "Upload both files to compare" in _markdown(at)
 
 
+def test_invoice_tiles_count_debit_suppliers_and_invoice_lines():
+    # Typo Supplier closes in debit by 2c with no payment left to invoice, so the
+    # two tiles differ: 2 suppliers in debit, 1 row on the Invoices Needed sheet.
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_file(str(ROOT / "tools" / "supplier_recon.py"))
+    at.run(timeout=60)
+    at.get("file_uploader")[0].upload(
+        "supplier_traps.csv", (ROOT / "tests" / "fixtures" / "supplier_traps.csv").read_bytes(),
+        "text/csv").run(timeout=60)
+    at.button[0].click().run(timeout=60)
+    assert not at.exception
+    tiles = dict((label, value) for value, label in re.findall(
+        r'tile__v">([^<]*)</div><div class="tile__l">([^<]*)<', _markdown(at)))
+    assert tiles["Suppliers in debit"] == "2"
+    assert tiles["Invoices needed"] == "1"
+
+
 def test_gate_open_through_the_named_day_only():
     from datetime import date
 
