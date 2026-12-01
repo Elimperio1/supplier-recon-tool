@@ -252,12 +252,16 @@ if _exclude:
 else:
     wb_supplier, wb_engine, wb_bank, wb_matches = supplier_report, engine, bank_report, matches
 n_integ = len(wb_supplier.integrity_failures)
+wb_pays = wb_engine.by_category(CAT_PAYMENTS)
 wb_invs = wb_engine.by_category(CAT_INVOICES)
 with stats:
     tiles([
         ("Suppliers", str(len(wb_engine.suppliers)), "neutral"),
         ("Green", str(len(wb_engine.by_category(CAT_GREEN))), "green"),
-        ("Payments needed", str(len(wb_engine.by_category(CAT_PAYMENTS))), "red"),
+        ("Suppliers in credit", str(len(wb_pays)), "red"),
+        # A bulk account is one statement request on the tab, not itemised invoices.
+        ("Payments needed",
+         str(sum(len(r.unmatched_invoices) for r in wb_pays if not r.bulk)), "red"),
         ("Suppliers in debit", str(len(wb_invs)), "red"),
         ("Invoices needed", str(sum(len(r.unmatched_payments) for r in wb_invs)), "red"),
         ("Cross-account", str(len(wb_engine.settlements)), "neutral"),

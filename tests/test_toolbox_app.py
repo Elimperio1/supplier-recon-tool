@@ -64,9 +64,10 @@ def test_bank_recon_page_renders_empty_state():
     assert "Upload both files to compare" in _markdown(at)
 
 
-def test_invoice_tiles_count_debit_suppliers_and_invoice_lines():
-    # Typo Supplier closes in debit by 2c with no payment left to invoice, so the
-    # two tiles differ: 2 suppliers in debit, 1 row on the Invoices Needed sheet.
+def test_needed_tiles_count_suppliers_and_lines_separately():
+    # Typo Supplier closes in debit by 2c with no payment left to invoice, and
+    # Gamma Opening Only is in credit from its opening balance alone, so each
+    # supplier tile runs one ahead of its line count.
     from streamlit.testing.v1 import AppTest
 
     at = AppTest.from_file(str(ROOT / "tools" / "supplier_recon.py"))
@@ -78,6 +79,8 @@ def test_invoice_tiles_count_debit_suppliers_and_invoice_lines():
     assert not at.exception
     tiles = dict((label, value) for value, label in re.findall(
         r'tile__v">([^<]*)</div><div class="tile__l">([^<]*)<', _markdown(at)))
+    assert tiles["Suppliers in credit"] == "3"
+    assert tiles["Payments needed"] == "2"
     assert tiles["Suppliers in debit"] == "2"
     assert tiles["Invoices needed"] == "1"
 
